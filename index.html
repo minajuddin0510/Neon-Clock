@@ -2,9 +2,12 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="theme-color" content="#000000">
   <title>Neon Digital Clock</title>
-  <meta name="description" content="A stunning sci-fi animated digital clock with neon glow effects and glassmorphism design.">
+  <meta name="description" content="A stunning sci-fi animated digital clock with neon glow effects and glassmorphism design. Fullscreen desk clock for mobile devices.">
   <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700&display=swap" rel="stylesheet">
   <style>
     *, *::before, *::after {
@@ -21,15 +24,67 @@
       --glow-purple: 0 0 20px rgba(180, 0, 255, 0.6), 0 0 60px rgba(180, 0, 255, 0.3);
     }
 
-    body {
+    html, body {
+      width: 100%;
+      height: 100%;
       background: #000;
+      color: #ffffff;
+      overflow: hidden;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    body {
+      font-family: 'Orbitron', sans-serif;
       min-height: 100vh;
       display: flex;
       align-items: center;
       justify-content: center;
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+    }
+
+    /* ===== FULLSCREEN BUTTON ===== */
+    .fullscreen-button-container {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: #000000;
+      z-index: 100;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .fullscreen-button-container.show {
+      display: flex;
+    }
+
+    .start-button {
+      padding: 20px 60px;
+      font-size: 20px;
+      font-weight: 600;
+      color: #ffffff;
+      background: linear-gradient(135deg, #1a1a1a, #2a2a2a);
+      border: 2px solid var(--cyan);
+      border-radius: 12px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      touch-action: manipulation;
       font-family: 'Orbitron', sans-serif;
-      overflow: hidden;
-      position: relative;
+      box-shadow: 0 0 20px rgba(0, 240, 255, 0.3);
+    }
+
+    .start-button:active {
+      transform: scale(0.98);
+      background: linear-gradient(135deg, #2a2a2a, #3a3a3a);
+      box-shadow: 0 0 30px rgba(0, 240, 255, 0.5);
     }
 
     /* ===== AURORA BACKGROUND ===== */
@@ -501,6 +556,11 @@
   <!-- Vignette -->
   <div class="vignette"></div>
 
+  <!-- Fullscreen Fallback Button -->
+  <div class="fullscreen-button-container" id="fullscreenContainer">
+    <button class="start-button" id="startButton">Start Clock</button>
+  </div>
+
   <!-- Clock -->
   <div class="clock-wrapper">
     <div class="clock-row">
@@ -574,6 +634,18 @@
   </div>
 
   <script>
+    // ===== CONFIGURATION =====
+    const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+    const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June',
+                    'July', 'August', 'September', 'October', 'November', 'December'];
+
+    let wakeLockSentinel = null;
+    let isClockRunning = false;
+
+    // ===== DOM ELEMENTS =====
+    const fullscreenContainer = document.getElementById('fullscreenContainer');
+    const startButton = document.getElementById('startButton');
+
     // ===== PARTICLE SYSTEM =====
     (function initParticles() {
       const container = document.getElementById('particles');
@@ -590,7 +662,6 @@
         p.style.animationDuration = (Math.random() * 12 + 8) + 's';
         p.style.animationDelay = (Math.random() * 15) + 's';
 
-        // Randomize color between cyan and purple
         const hue = Math.random() > 0.5 ? '180' : '280';
         p.style.background = `hsla(${hue}, 100%, 70%, 0.8)`;
         p.style.boxShadow = `0 0 ${size * 2}px hsla(${hue}, 100%, 70%, 0.6), 0 0 ${size * 4}px hsla(${hue}, 100%, 70%, 0.3)`;
@@ -621,12 +692,91 @@
     const ampmEl = document.getElementById('ampm');
     const dateEl = document.getElementById('date-display');
 
-    const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-    const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June',
-                    'July', 'August', 'September', 'October', 'November', 'December'];
-
     let prevDigits = { h1: '', h2: '', m1: '', m2: '', s1: '', s2: '' };
 
+    // ===== REQUEST FULLSCREEN =====
+    async function requestFullscreen() {
+      try {
+        const elem = document.documentElement;
+        
+        if (elem.requestFullscreen) {
+          await elem.requestFullscreen();
+        } else if (elem.webkitRequestFullscreen) {
+          await elem.webkitRequestFullscreen();
+        } else if (elem.mozRequestFullScreen) {
+          await elem.mozRequestFullScreen();
+        } else if (elem.msRequestFullscreen) {
+          await elem.msRequestFullscreen();
+        }
+
+        fullscreenContainer.classList.remove('show');
+        await requestWakeLock();
+      } catch (error) {
+        console.log('Fullscreen request failed:', error);
+        fullscreenContainer.classList.add('show');
+      }
+    }
+
+    // ===== REQUEST WAKE LOCK =====
+    async function requestWakeLock() {
+      try {
+        if ('wakeLock' in navigator) {
+          try {
+            wakeLockSentinel = await navigator.wakeLock.request('screen');
+            console.log('Wake lock acquired - screen will stay on');
+            
+            // Handle wake lock being released by the system
+            wakeLockSentinel.addEventListener('release', () => {
+              console.log('Wake lock was released, re-requesting...');
+              if (isClockRunning) {
+                setTimeout(requestWakeLock, 1000);
+              }
+            });
+          } catch (err) {
+            console.log('Wake lock request failed:', err);
+          }
+          
+          // Re-acquire wake lock when page becomes visible again
+          document.addEventListener('visibilitychange', async () => {
+            if (document.visibilityState === 'visible' && isClockRunning) {
+              try {
+                if (!wakeLockSentinel) {
+                  wakeLockSentinel = await navigator.wakeLock.request('screen');
+                  console.log('Wake lock re-acquired after visibility change');
+                }
+              } catch (err) {
+                console.log('Failed to re-acquire wake lock:', err);
+              }
+            }
+          });
+        } else {
+          console.log('Wake Lock API not available - using fallback screen-on prevention');
+          // Fallback: prevent screen sleep by creating periodic activity
+          setInterval(() => {
+            if (document.hidden === false) {
+              navigator.vibrate && navigator.vibrate(1);
+            }
+          }, 30000);
+        }
+      } catch (err) {
+        console.log('Wake Lock initialization error:', err);
+      }
+    }
+
+    // ===== RELEASE WAKE LOCK =====
+    async function releaseWakeLock() {
+      if (wakeLockSentinel !== null) {
+        try {
+          await wakeLockSentinel.release();
+          wakeLockSentinel = null;
+          console.log('Wake lock released');
+        } catch (err) {
+          console.log('Failed to release wake lock:', err);
+        }
+      }
+    }
+
+    // ===== UPDATE CLOCK =====
     function updateClock() {
       const now = new Date();
 
@@ -648,7 +798,6 @@
         s1: s[0], s2: s[1],
       };
 
-      // Update each digit, triggering flip animation on change
       for (const key in currentDigits) {
         if (currentDigits[key] !== prevDigits[key]) {
           triggerFlip(key, currentDigits[key]);
@@ -657,10 +806,8 @@
 
       prevDigits = { ...currentDigits };
 
-      // AM/PM
       ampmEl.textContent = ampm;
 
-      // Date
       const dayName = DAYS[now.getDay()];
       const monthName = MONTHS[now.getMonth()];
       const date = now.getDate();
@@ -672,28 +819,90 @@
       const card = digitCards[key];
       const valueEl = digitElements[key];
 
-      // Remove class in case previous animation is still running
       card.classList.remove('flipping');
-
-      // Force reflow to restart animation
       void card.offsetWidth;
-
       card.classList.add('flipping');
 
-      // Update the digit midway through the animation
       setTimeout(() => {
         valueEl.textContent = newValue;
       }, 200);
 
-      // Remove class after animation completes
       setTimeout(() => {
         card.classList.remove('flipping');
       }, 500);
     }
 
-    // Initial call + interval
-    updateClock();
-    setInterval(updateClock, 1000);
+    // ===== EVENT LISTENERS =====
+    startButton.addEventListener('click', async () => {
+      await requestFullscreen();
+    });
+
+    startButton.addEventListener('touchend', async (e) => {
+      e.preventDefault();
+      await requestFullscreen();
+    });
+
+    document.addEventListener('fullscreenchange', () => {
+      if (!document.fullscreenElement && isClockRunning) {
+        fullscreenContainer.classList.add('show');
+      }
+    });
+
+    document.addEventListener('webkitfullscreenchange', () => {
+      if (!document.webkitFullscreenElement && isClockRunning) {
+        fullscreenContainer.classList.add('show');
+      }
+    });
+
+    document.addEventListener('mozfullscreenchange', () => {
+      if (!document.mozFullScreen && isClockRunning) {
+        fullscreenContainer.classList.add('show');
+      }
+    });
+
+    document.addEventListener('keydown', async (e) => {
+      if (e.key === 'Escape' || e.key === 'Backspace') {
+        await releaseWakeLock();
+        isClockRunning = false;
+      }
+    });
+
+    // ===== INITIALIZATION =====
+    async function init() {
+      isClockRunning = true;
+      console.log('Clock started - initializing wake lock');
+      updateClock();
+      setInterval(updateClock, 1000);
+      await requestFullscreen();
+      await requestWakeLock();
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', init);
+    } else {
+      init();
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) {
+        releaseWakeLock();
+      } else if (isClockRunning) {
+        requestWakeLock();
+      }
+    });
+
+    document.addEventListener('gesturestart', (e) => {
+      e.preventDefault();
+    });
+
+    let lastTouchEnd = 0;
+    document.addEventListener('touchend', (e) => {
+      const now = Date.now();
+      if (now - lastTouchEnd <= 300) {
+        e.preventDefault();
+      }
+      lastTouchEnd = now;
+    }, false);
   </script>
 </body>
 </html>
