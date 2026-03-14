@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Neon Digital Clock</title>
+  <meta name="description" content="A stunning sci-fi animated digital clock with neon glow effects and glassmorphism design.">
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    :root {
+      --cyan: #00f0ff;
+      --purple: #b400ff;
+      --blue: #4060ff;
+      --glow-cyan: 0 0 20px rgba(0, 240, 255, 0.6), 0 0 60px rgba(0, 240, 255, 0.3);
+      --glow-purple: 0 0 20px rgba(180, 0, 255, 0.6), 0 0 60px rgba(180, 0, 255, 0.3);
+    }
+
+    body {
+      background: #000;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Orbitron', sans-serif;
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* ===== AURORA BACKGROUND ===== */
+    .aurora {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      overflow: hidden;
+      filter: blur(80px);
+      opacity: 0.4;
+    }
+
+    .aurora-blob {
+      position: absolute;
+      border-radius: 50%;
+      animation: auroraMove 12s ease-in-out infinite alternate;
+    }
+
+    .aurora-blob:nth-child(1) {
+      width: 500px;
+      height: 500px;
+      background: radial-gradient(circle, rgba(180, 0, 255, 0.7), transparent 70%);
+      top: -10%;
+      left: -10%;
+      animation-duration: 14s;
+    }
+
+    .aurora-blob:nth-child(2) {
+      width: 600px;
+      height: 600px;
+      background: radial-gradient(circle, rgba(0, 240, 255, 0.6), transparent 70%);
+      top: 30%;
+      right: -15%;
+      animation-duration: 18s;
+      animation-delay: -4s;
+    }
+
+    .aurora-blob:nth-child(3) {
+      width: 450px;
+      height: 450px;
+      background: radial-gradient(circle, rgba(64, 96, 255, 0.6), transparent 70%);
+      bottom: -10%;
+      left: 30%;
+      animation-duration: 16s;
+      animation-delay: -8s;
+    }
+
+    .aurora-blob:nth-child(4) {
+      width: 350px;
+      height: 350px;
+      background: radial-gradient(circle, rgba(0, 200, 255, 0.5), transparent 70%);
+      top: 50%;
+      left: 10%;
+      animation-duration: 20s;
+      animation-delay: -2s;
+    }
+
+    @keyframes auroraMove {
+      0% { transform: translate(0, 0) scale(1); }
+      25% { transform: translate(80px, -60px) scale(1.1); }
+      50% { transform: translate(-40px, 80px) scale(0.9); }
+      75% { transform: translate(60px, 40px) scale(1.15); }
+      100% { transform: translate(-60px, -40px) scale(1.05); }
+    }
+
+    /* ===== PARTICLES ===== */
+    .particles {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    .particle {
+      position: absolute;
+      width: 3px;
+      height: 3px;
+      border-radius: 50%;
+      background: rgba(0, 240, 255, 0.8);
+      box-shadow: 0 0 6px rgba(0, 240, 255, 0.6), 0 0 12px rgba(0, 240, 255, 0.3);
+      animation: particleFloat linear infinite;
+      opacity: 0;
+    }
+
+    @keyframes particleFloat {
+      0% {
+        opacity: 0;
+        transform: translateY(100vh) scale(0);
+      }
+      10% {
+        opacity: 1;
+      }
+      90% {
+        opacity: 1;
+      }
+      100% {
+        opacity: 0;
+        transform: translateY(-10vh) scale(1);
+      }
+    }
+
+    /* ===== MAIN CONTAINER ===== */
+    .clock-wrapper {
+      position: relative;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 30px;
+    }
+
+    /* ===== CLOCK ROW ===== */
+    .clock-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* ===== DIGIT CARD (GLASSMORPHISM) ===== */
+    .digit-card {
+      position: relative;
+      width: 100px;
+      height: 140px;
+      background: rgba(255, 255, 255, 0.05);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      box-shadow:
+        0 8px 32px rgba(0, 0, 0, 0.4),
+        inset 0 1px 0 rgba(255, 255, 255, 0.1),
+        0 0 15px rgba(0, 240, 255, 0.08);
+    }
+
+    .digit-card::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        135deg,
+        rgba(0, 240, 255, 0.06) 0%,
+        transparent 50%,
+        rgba(180, 0, 255, 0.06) 100%
+      );
+      border-radius: 16px;
+    }
+
+    /* ===== DIGIT FLIP ANIMATION ===== */
+    .digit-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .digit-value {
+      font-size: 72px;
+      font-weight: 700;
+      background: linear-gradient(135deg, var(--cyan), var(--purple));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      filter: drop-shadow(0 0 8px rgba(0, 240, 255, 0.5)) drop-shadow(0 0 20px rgba(180, 0, 255, 0.3));
+      transition: none;
+      position: relative;
+      z-index: 2;
+    }
+
+    .digit-card.flipping .digit-value {
+      animation: digitFlip 0.5s ease-in-out;
+    }
+
+    @keyframes digitFlip {
+      0% {
+        transform: perspective(400px) rotateX(0deg);
+        opacity: 1;
+      }
+      40% {
+        transform: perspective(400px) rotateX(-90deg);
+        opacity: 0;
+      }
+      60% {
+        transform: perspective(400px) rotateX(90deg);
+        opacity: 0;
+      }
+      100% {
+        transform: perspective(400px) rotateX(0deg);
+        opacity: 1;
+      }
+    }
+
+    /* ===== COLON SEPARATOR ===== */
+    .colon-sep {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 20px;
+      padding: 0 6px;
+      position: relative;
+    }
+
+    .colon-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--cyan);
+      box-shadow: var(--glow-cyan);
+      animation: colonPulse 1s ease-in-out infinite;
+    }
+
+    .colon-dot:nth-child(2) {
+      animation-delay: 0.15s;
+    }
+
+    @keyframes colonPulse {
+      0%, 100% {
+        transform: scale(1);
+        opacity: 0.6;
+        box-shadow: 0 0 10px rgba(0, 240, 255, 0.4);
+      }
+      50% {
+        transform: scale(1.4);
+        opacity: 1;
+        box-shadow: 0 0 20px rgba(0, 240, 255, 0.8), 0 0 40px rgba(0, 240, 255, 0.4);
+      }
+    }
+
+    /* ===== NEON DIVIDER LINES ===== */
+    .neon-divider {
+      width: 2px;
+      height: 70px;
+      background: linear-gradient(to bottom, transparent, var(--cyan), transparent);
+      opacity: 0.5;
+      margin: 0 4px;
+      box-shadow: 0 0 8px rgba(0, 240, 255, 0.4);
+    }
+
+    /* ===== AM/PM BADGE ===== */
+    .ampm-badge {
+      padding: 8px 22px;
+      border-radius: 50px;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 3px;
+      background: linear-gradient(135deg, rgba(0, 240, 255, 0.15), rgba(180, 0, 255, 0.15));
+      border: 1px solid rgba(0, 240, 255, 0.4);
+      color: var(--cyan);
+      text-shadow: 0 0 10px rgba(0, 240, 255, 0.6), 0 0 30px rgba(0, 240, 255, 0.3);
+      box-shadow:
+        0 0 15px rgba(0, 240, 255, 0.2),
+        inset 0 0 15px rgba(0, 240, 255, 0.05);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      margin-left: 16px;
+      animation: badgeGlow 2s ease-in-out infinite alternate;
+    }
+
+    @keyframes badgeGlow {
+      0% {
+        box-shadow: 0 0 15px rgba(0, 240, 255, 0.2), inset 0 0 15px rgba(0, 240, 255, 0.05);
+      }
+      100% {
+        box-shadow: 0 0 25px rgba(0, 240, 255, 0.4), 0 0 50px rgba(180, 0, 255, 0.15), inset 0 0 20px rgba(0, 240, 255, 0.1);
+      }
+    }
+
+    /* ===== DATE DISPLAY ===== */
+    .date-display {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 4px;
+      text-transform: uppercase;
+      background: linear-gradient(90deg, var(--cyan), var(--purple), var(--cyan));
+      background-size: 200% 100%;
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      animation: dateShimmer 4s ease-in-out infinite;
+      text-shadow: none;
+      filter: drop-shadow(0 0 6px rgba(0, 240, 255, 0.3));
+      text-align: center;
+      padding: 0 20px;
+    }
+
+    @keyframes dateShimmer {
+      0%, 100% { background-position: 0% 50%; }
+      50% { background-position: 200% 50%; }
+    }
+
+    /* ===== SECTION LABEL ===== */
+    .section-labels {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: -18px;
+    }
+
+    .section-label {
+      width: 208px;
+      text-align: center;
+      font-size: 11px;
+      letter-spacing: 4px;
+      text-transform: uppercase;
+      color: rgba(0, 240, 255, 0.35);
+    }
+
+    .section-label-gap {
+      width: 34px;
+    }
+
+    /* ===== RESPONSIVE ===== */
+    @media (max-width: 800px) {
+      .digit-card {
+        width: 64px;
+        height: 90px;
+        border-radius: 12px;
+      }
+
+      .digit-value {
+        font-size: 44px;
+      }
+
+      .colon-dot {
+        width: 7px;
+        height: 7px;
+      }
+
+      .colon-sep {
+        gap: 14px;
+        padding: 0 3px;
+      }
+
+      .neon-divider {
+        height: 45px;
+        margin: 0 2px;
+      }
+
+      .ampm-badge {
+        font-size: 13px;
+        padding: 6px 14px;
+        margin-left: 10px;
+      }
+
+      .date-display {
+        font-size: 13px;
+        letter-spacing: 3px;
+      }
+
+      .clock-wrapper {
+        gap: 20px;
+      }
+
+      .section-label {
+        width: 136px;
+        font-size: 8px;
+        letter-spacing: 3px;
+      }
+
+      .section-label-gap {
+        width: 20px;
+      }
+
+      .aurora-blob:nth-child(1) { width: 280px; height: 280px; }
+      .aurora-blob:nth-child(2) { width: 340px; height: 340px; }
+      .aurora-blob:nth-child(3) { width: 250px; height: 250px; }
+      .aurora-blob:nth-child(4) { width: 200px; height: 200px; }
+    }
+
+    @media (max-width: 480px) {
+      .digit-card {
+        width: 48px;
+        height: 70px;
+        border-radius: 10px;
+      }
+
+      .digit-value {
+        font-size: 32px;
+      }
+
+      .colon-dot {
+        width: 5px;
+        height: 5px;
+      }
+
+      .colon-sep {
+        gap: 10px;
+        padding: 0 2px;
+      }
+
+      .neon-divider {
+        height: 35px;
+        margin: 0 1px;
+      }
+
+      .ampm-badge {
+        font-size: 11px;
+        padding: 5px 12px;
+        letter-spacing: 2px;
+        margin-left: 6px;
+      }
+
+      .date-display {
+        font-size: 10px;
+        letter-spacing: 2px;
+      }
+
+      .clock-wrapper {
+        gap: 16px;
+      }
+
+      .section-label {
+        width: 104px;
+        font-size: 7px;
+        letter-spacing: 2px;
+      }
+
+      .section-label-gap {
+        width: 14px;
+      }
+    }
+
+    /* ===== SCANLINE OVERLAY ===== */
+    .scanline-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 5;
+      pointer-events: none;
+      background: repeating-linear-gradient(
+        to bottom,
+        transparent 0px,
+        transparent 3px,
+        rgba(0, 0, 0, 0.04) 3px,
+        rgba(0, 0, 0, 0.04) 6px
+      );
+    }
+
+    /* ===== VIGNETTE ===== */
+    .vignette {
+      position: fixed;
+      inset: 0;
+      z-index: 4;
+      pointer-events: none;
+      background: radial-gradient(ellipse at center, transparent 50%, rgba(0, 0, 0, 0.6) 100%);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Aurora Background -->
+  <div class="aurora">
+    <div class="aurora-blob"></div>
+    <div class="aurora-blob"></div>
+    <div class="aurora-blob"></div>
+    <div class="aurora-blob"></div>
+  </div>
+
+  <!-- Particles Container -->
+  <div class="particles" id="particles"></div>
+
+  <!-- Scanline Overlay -->
+  <div class="scanline-overlay"></div>
+
+  <!-- Vignette -->
+  <div class="vignette"></div>
+
+  <!-- Clock -->
+  <div class="clock-wrapper">
+    <div class="clock-row">
+      <!-- Hours -->
+      <div class="digit-card" id="h1">
+        <div class="digit-inner">
+          <span class="digit-value">0</span>
+        </div>
+      </div>
+      <div class="digit-card" id="h2">
+        <div class="digit-inner">
+          <span class="digit-value">0</span>
+        </div>
+      </div>
+
+      <!-- Divider + Colon -->
+      <div class="neon-divider"></div>
+      <div class="colon-sep">
+        <div class="colon-dot"></div>
+        <div class="colon-dot"></div>
+      </div>
+      <div class="neon-divider"></div>
+
+      <!-- Minutes -->
+      <div class="digit-card" id="m1">
+        <div class="digit-inner">
+          <span class="digit-value">0</span>
+        </div>
+      </div>
+      <div class="digit-card" id="m2">
+        <div class="digit-inner">
+          <span class="digit-value">0</span>
+        </div>
+      </div>
+
+      <!-- Divider + Colon -->
+      <div class="neon-divider"></div>
+      <div class="colon-sep">
+        <div class="colon-dot"></div>
+        <div class="colon-dot"></div>
+      </div>
+      <div class="neon-divider"></div>
+
+      <!-- Seconds -->
+      <div class="digit-card" id="s1">
+        <div class="digit-inner">
+          <span class="digit-value">0</span>
+        </div>
+      </div>
+      <div class="digit-card" id="s2">
+        <div class="digit-inner">
+          <span class="digit-value">0</span>
+        </div>
+      </div>
+
+      <!-- AM/PM -->
+      <div class="ampm-badge" id="ampm">AM</div>
+    </div>
+
+    <!-- Section Labels -->
+    <div class="section-labels">
+      <div class="section-label">Hours</div>
+      <div class="section-label-gap"></div>
+      <div class="section-label">Minutes</div>
+      <div class="section-label-gap"></div>
+      <div class="section-label">Seconds</div>
+    </div>
+
+    <!-- Date -->
+    <div class="date-display" id="date-display">Loading...</div>
+  </div>
+
+  <script>
+    // ===== PARTICLE SYSTEM =====
+    (function initParticles() {
+      const container = document.getElementById('particles');
+      const PARTICLE_COUNT = 50;
+
+      for (let i = 0; i < PARTICLE_COUNT; i++) {
+        const p = document.createElement('div');
+        p.classList.add('particle');
+
+        const size = Math.random() * 3 + 1;
+        p.style.width = size + 'px';
+        p.style.height = size + 'px';
+        p.style.left = Math.random() * 100 + '%';
+        p.style.animationDuration = (Math.random() * 12 + 8) + 's';
+        p.style.animationDelay = (Math.random() * 15) + 's';
+
+        // Randomize color between cyan and purple
+        const hue = Math.random() > 0.5 ? '180' : '280';
+        p.style.background = `hsla(${hue}, 100%, 70%, 0.8)`;
+        p.style.boxShadow = `0 0 ${size * 2}px hsla(${hue}, 100%, 70%, 0.6), 0 0 ${size * 4}px hsla(${hue}, 100%, 70%, 0.3)`;
+
+        container.appendChild(p);
+      }
+    })();
+
+    // ===== CLOCK LOGIC =====
+    const digitElements = {
+      h1: document.querySelector('#h1 .digit-value'),
+      h2: document.querySelector('#h2 .digit-value'),
+      m1: document.querySelector('#m1 .digit-value'),
+      m2: document.querySelector('#m2 .digit-value'),
+      s1: document.querySelector('#s1 .digit-value'),
+      s2: document.querySelector('#s2 .digit-value'),
+    };
+
+    const digitCards = {
+      h1: document.getElementById('h1'),
+      h2: document.getElementById('h2'),
+      m1: document.getElementById('m1'),
+      m2: document.getElementById('m2'),
+      s1: document.getElementById('s1'),
+      s2: document.getElementById('s2'),
+    };
+
+    const ampmEl = document.getElementById('ampm');
+    const dateEl = document.getElementById('date-display');
+
+    const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+    const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June',
+                    'July', 'August', 'September', 'October', 'November', 'December'];
+
+    let prevDigits = { h1: '', h2: '', m1: '', m2: '', s1: '', s2: '' };
+
+    function updateClock() {
+      const now = new Date();
+
+      let hours = now.getHours();
+      const minutes = now.getMinutes();
+      const seconds = now.getSeconds();
+      const ampm = hours >= 12 ? 'PM' : 'AM';
+
+      hours = hours % 12;
+      if (hours === 0) hours = 12;
+
+      const h = String(hours).padStart(2, '0');
+      const m = String(minutes).padStart(2, '0');
+      const s = String(seconds).padStart(2, '0');
+
+      const currentDigits = {
+        h1: h[0], h2: h[1],
+        m1: m[0], m2: m[1],
+        s1: s[0], s2: s[1],
+      };
+
+      // Update each digit, triggering flip animation on change
+      for (const key in currentDigits) {
+        if (currentDigits[key] !== prevDigits[key]) {
+          triggerFlip(key, currentDigits[key]);
+        }
+      }
+
+      prevDigits = { ...currentDigits };
+
+      // AM/PM
+      ampmEl.textContent = ampm;
+
+      // Date
+      const dayName = DAYS[now.getDay()];
+      const monthName = MONTHS[now.getMonth()];
+      const date = now.getDate();
+      const year = now.getFullYear();
+      dateEl.textContent = `${dayName}, ${monthName} ${date} ${year}`;
+    }
+
+    function triggerFlip(key, newValue) {
+      const card = digitCards[key];
+      const valueEl = digitElements[key];
+
+      // Remove class in case previous animation is still running
+      card.classList.remove('flipping');
+
+      // Force reflow to restart animation
+      void card.offsetWidth;
+
+      card.classList.add('flipping');
+
+      // Update the digit midway through the animation
+      setTimeout(() => {
+        valueEl.textContent = newValue;
+      }, 200);
+
+      // Remove class after animation completes
+      setTimeout(() => {
+        card.classList.remove('flipping');
+      }, 500);
+    }
+
+    // Initial call + interval
+    updateClock();
+    setInterval(updateClock, 1000);
+  </script>
+</body>
+</html>
