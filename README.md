@@ -4,7 +4,7 @@ A stunning sci-fi inspired digital clock built with pure HTML, CSS, and JavaScri
 
 ## 🎮 Live Demo
 
-👉 [View it here](https://minajuddin0510.github.io/neon-clock)
+https://minajuddin0510.github.io/Neon-Clock/
 
 ## 📸 Preview
 
